@@ -16,7 +16,7 @@ const CandleStick = ({ stockData,stockSymbol,customDays }) => {
 
   
   Object.entries(stockData).slice(0,customDays).map(([date,value]) => {
-   // console.log("data is ",date ,"values is ",value["1. open"]);
+   
     candleStickData.push({
         x:date,
        y: [value["1. open"],
@@ -58,22 +58,6 @@ const CandleStick = ({ stockData,stockSymbol,customDays }) => {
     </div>
 
 
-
-
-{/* <ReactApexChart 
-      series ={
-
-        [
-            {
-                data:candleStickData[0]
-            }
-        ]
-      }
-      
-      options={zoomableTimeSeries(stockSymbol)}
-      type="area"
-      width="100%" height="50%"
-      /> */}
     </>
   );
 }

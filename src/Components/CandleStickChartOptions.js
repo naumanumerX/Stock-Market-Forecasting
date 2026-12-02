@@ -5,11 +5,11 @@ export const candleStickOptions=(stockSymbol)=>{
   return {
     chart: {
       
-      //height: '200px' , 
+     
       type: 'candlestick'
     },
     title: {
-      text: `CandleStick Chart -LLOY`,
+      text: `CandleStick Chart -LLOY  `,
       align: 'left'
     },
     annotations: {
