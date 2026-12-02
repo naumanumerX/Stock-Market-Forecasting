@@ -4,7 +4,7 @@ import { useEffect,useState,useRef } from 'react'
 
 import {DateRange} from 'react-date-range'
 import format from 'date-fns/format'
-import 'react-date-range/dist/styles.css'; // main style file
+import 'react-date-range/dist/styles.css'; 
 import 'react-date-range/dist/theme/default.css';
 import './DataRangePicker.css'
 const DataRangePicker = ({range,setRange}) => {
@@ -21,16 +21,16 @@ const DataRangePicker = ({range,setRange}) => {
             }
         }
 
-             // console.log("date is ", format(range,'MM/dd/yyy'))
+           
       
         
     return (
         <>
-        {/* <h1>Date Range Picker</h1> */}
+     
         <h3>Data Date Range Picker</h3>
         <div className="calendarWrap">
             <input 
-          //  value={`${format(range[0].startDate,"MM/dd/yyyy")} -${format(range[0].endDate,"MM/dd/yyyy")}`}
+         
             value={`${format(range[0].startDate, 'MM/dd/yyyy')} - ${format(range[0].endDate, 'MM/dd/yyyy')}`}
             readOnly
             className='inputBox'

@@ -32,7 +32,7 @@
   
   .answer.open {
     display: block;
-    max-height: 1000px; /* Adjust this value based on your content height */
+    max-height: 1000px; 
   }
   
   .arrow {

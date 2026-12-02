@@ -1,13 +1,10 @@
 import React, { useState,useEffect,useRef } from 'react';
 import axios from 'axios';
 import './HistoricalData.css';
-import { clear } from '@testing-library/user-event/dist/clear';
 
 
 const callApi = async (stockSymbol, api_key, setStockData) => {
   try {
-    // const response = await axios.get(`https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol=&outputsize=compact&apikey=${api_key}`);
-   
     const  response=await axios.get(`https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol=${stockSymbol}.LON&outputsize=compact&apikey=${api_key}`)
    console.log(response.data["Time Series (Daily)"])
     setStockData(response.data["Time Series (Daily)"]);
@@ -56,9 +53,9 @@ const getPRediction=(stockSymbol,setPredictionResult)=>{
 }
 const HistoricalData = ({stockSymbol,stockData, setStockData,startDate,customDays=15}) => {
  
-  // const stockSymbol = 'LLOY';
+  
   const api_key = 'WVA7522VPWWOJAVA';
-  const [predictionResult, setPredictionResult] = useState(""); // New state for prediction result
+  const [predictionResult, setPredictionResult] = useState(""); 
  const [countDown,setCountDown]=useState(45);
  const timer=useRef()
  const [isButtonActive, setIsButtonActive] = useState(false);
@@ -88,7 +85,7 @@ const HistoricalData = ({stockSymbol,stockData, setStockData,startDate,customDay
       setCountDown(45)
     }
   },[countDown,setIsButtonActive])
-//console.log(customDays)
+
   return (
     <>
 
@@ -107,7 +104,7 @@ const HistoricalData = ({stockSymbol,stockData, setStockData,startDate,customDay
           <th>Close</th>
           <th>Volume</th>
         </tr>
-      {/* {customDays} */}
+    
         {stockData && Object.entries(stockData).slice(0,customDays).map(([date, data], index) => (
           <tr key={index}>
             <td>{formatDate(date)}</td>
@@ -136,8 +133,11 @@ const HistoricalData = ({stockSymbol,stockData, setStockData,startDate,customDay
       {isButtonActive ? 
   (predictionResult && (
     <div>
-      <h4>Prediction  For {stockSymbol} is {predictionResult}</h4>
-     {/*  <p>{predictionResult}</p> */}
+    <br />
+      <h4>Prediction  For "{stockSymbol}" using ARIMA is {predictionResult}</h4>
+      <h5></h5>
+      <br />
+   
     </div>
   )) :
   <h3 className="text-4xl font-extrabold" style={{ color: 'red' }}>

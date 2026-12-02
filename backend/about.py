@@ -10,16 +10,18 @@ def run_about(stock_symbol):
    
     stock_info = yf.Ticker(ticker)
     company_info = stock_info.info
-    print("company info", company_info)
+    # print("company info", company_info)
     
     
-    # Print specific information
-    print("Company Name:", company_info['longName'])
-    print("Sector:", company_info['sector'])
-    print("Industry:", company_info['industry'])
-    print("Website:", company_info['website'])
-    print("company infor",stock_info)
-    # Make the data download asynchronous
+    # # Print specific information
+    # print("Company Name:", company_info['longName'])
+    # print("Sector:", company_info['sector'])
+    # print("Industry:", company_info['industry'])
+    # print("Website:", company_info['website'])
+    # print("company infor",stock_info)
+   
+   
+   
    
     return company_info
 

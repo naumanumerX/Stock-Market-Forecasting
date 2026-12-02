@@ -46,3 +46,11 @@ table {
   background-color: rgb(139, 146, 115);
   border-radius: 10px;
 }
+h5{
+  border-bottom: 2px solid rgb(59 130 246 );
+  
+  max-width: 50%; /* You can adjust this value accordingly */
+    width: 100%;
+    text-align: center;
+    margin: 0 auto; /* This centers the element */
+}

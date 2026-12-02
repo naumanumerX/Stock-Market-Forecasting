@@ -1,152 +1,254 @@
-import pandas as pd,numpy as np,matplotlib.pyplot as plt,seaborn as sns
+
+import pandas as pd
 import yfinance as yf
-import datetime as dt
-from  datetime  import  date,timedelta
-import plotly.graph_objects as go 
-import plotly.express as px
-from statsmodels.tsa.stattools import adfuller
-from statsmodels.tsa.seasonal import seasonal_decompose
-from statsmodels.tsa.statespace.sarimax import SARIMAX
 import asyncio
- 
-def download_stock_data(ticker, start_date, end_date):
-    loop = asyncio.get_event_loop()
-    df =  loop.run_in_executor(None, lambda: yf.download(ticker, start=start_date, end=end_date, progress=False))
-    return df
+
+from datetime import date, timedelta
+from statsmodels.tsa.stattools import adfuller
+from statsmodels.tsa.statespace.sarimax import SARIMAX
+
+
+# =====================================
+# 1. STOCK SYMBOL CONVERSION
+# =====================================
+
+UK_STOCKS = [
+    "LLOY", "BARC", "HSBA", "BP", "VOD",
+    "SHEL", "AZN", "GSK", "RR", "NG"
+]
+
+INDIAN_STOCKS = [
+    "RELIANCE", "TCS", "INFY", "HDFCBANK",
+    "ICICIBANK", "WIPRO", "SBIN", "TATAMOTORS"
+]
+
+
+def get_ticker(stock_symbol):
+
+    stock_symbol = str(stock_symbol).strip().upper()
+
+    if not stock_symbol:
+        raise ValueError("Stock symbol is required")
+
+    # Already has exchange suffix
+    if "." in stock_symbol:
+        return stock_symbol
+
+    # UK stocks
+    if stock_symbol in UK_STOCKS:
+        return stock_symbol + ".L"
+
+    # Indian stocks
+    if stock_symbol in INDIAN_STOCKS:
+        return stock_symbol + ".NS"
+
+    # Default: US or other Yahoo Finance symbols
+    return stock_symbol
+
+
+# =====================================
+# 2. DOWNLOAD STOCK DATA
+# =====================================
+
+async def download_stock_data(ticker, start_date, end_date):
+
+    try:
+
+        print("Downloading stock data:", ticker)
+
+        df = await asyncio.to_thread(
+            yf.download,
+            ticker,
+            start=start_date,
+            end=end_date,
+            interval="1d",
+            progress=False,
+            auto_adjust=True,
+            threads=False,
+            timeout=30
+        )
+
+        if df is None or df.empty:
+
+            raise ValueError(
+                f"No stock data found for {ticker}. "
+                "Check the ticker or Yahoo Finance connection."
+            )
+
+        print("Successfully downloaded:", len(df), "records")
+
+        return df
+
+    except Exception as e:
+
+        print("Stock Download Error:", str(e))
+        raise
+
+
+# =====================================
+# 3. EXTRACT CLOSING PRICES
+# =====================================
+
+def extract_close_prices(df):
+
+    if isinstance(df.columns, pd.MultiIndex):
+
+        close = df["Close"]
+
+        if isinstance(close, pd.DataFrame):
+            close = close.iloc[:, 0]
+
+    else:
+
+        if "Close" not in df.columns:
+            raise ValueError("Close price column not found")
+
+        close = df["Close"]
+
+    close = pd.to_numeric(
+        close,
+        errors="coerce"
+    ).dropna()
+
+    if len(close) < 30:
+
+        raise ValueError(
+            "Not enough historical stock data"
+        )
+
+    return close
+
+
+# =====================================
+# 4. ADF TEST
+# =====================================
+
+def adf_test(data):
+
+    data = pd.Series(data).dropna()
+
+    if len(data) < 30:
+        raise ValueError("Insufficient data for ADF test")
+
+    result = adfuller(data, autolag="AIC")
+
+    print("ADF Statistics:", result[0])
+    print("p-value:", result[1])
+
+    if result[1] <= 0.05:
+        print("Data is stationary")
+    else:
+        print("Data is not stationary")
+
+    return result[1]
+
+
+# =====================================
+# 5. MAIN ML ALGORITHM
+# =====================================
 
 async def run_ml_algorithm(stock_symbol):
-    today = date.today()
-    d1 = today
-    end_date = d1 - timedelta(days=4)
 
-    d2 = today - timedelta(days=730)
-    start_date = d2.strftime("%Y-%m-%d")
+    try:
 
-    print("Starting Date is", start_date, "and Ending Date is", end_date)
+        # Convert symbol
+        ticker = get_ticker(stock_symbol)
 
-    ticker = stock_symbol+'.L'
-    # stock_info = yf.Ticker(ticker)
-    # company_info = stock_info.info
-    # print("company info", company_info)
-    
-    
-    # # Print specific information
-    # print("Company Name:", company_info['longName'])
-    # print("Sector:", company_info['sector'])
-    # print("Industry:", company_info['industry'])
-    # print("Website:", company_info['website'])
-    # print("company infor",stock_info)
-    # Make the data download asynchronous
-    df =  await download_stock_data(ticker, start_date, end_date)
+        print("Downloading stock data for:", ticker)
 
-    df.head()
-    df.insert(0,"Date",df.index,True)
-    df.reset_index(drop=True,inplace=True)
-    df.info()
-    df=df[['Date','Close']]
-    df.tail()
-    #ploting the data to see how it looks
-    # fig=px.line(df,x='Date',y='Close',title="Barclays Stock Price")
-    # fig.show()#checking if the data is stationary or not
-   
-    from statsmodels.tsa.stattools import adfuller
-    def adf_test(df):
-        result=adfuller(df)
-        print("ADF Statistics : %f" %result[0])
-        print('p-value %f' % result[1])
-        if result[1]<=0.05:
-            print("Reject the null hypothesis.Data is stationary")
-        else :
-            print("Fail to reject the null hypothesis .Data is not stationary ")
+        # Date range
+        today = date.today()
 
-    adf_test(df['Close'])
-    
-    from statsmodels.tsa.seasonal import seasonal_decompose
-    decompose=seasonal_decompose(df['Close'],model="additive",period=30)
-    # decompose.plot()
-    from statsmodels.graphics.tsaplots import plot_acf,plot_pacf
-    import matplotlib.pyplot as plt
-    fig,axes=plt.subplots(3,2,sharex=True)
-    axes[0,0].plot(df["Close"]);axes[0,0].set_title("Original Series")
-    # plot_acf(df["Close"],ax=axes[0,1])
-  
-    #1st differencing
-    axes[1,0].plot(df["Close"].diff());axes[1,0].set_title("1st Order differencing ")
-    plot_acf(df["Close"].diff().dropna(),ax=axes[1,1])
+        start_date = today - timedelta(days=1000)
 
-    #2nd differencing
-    axes[2,0].plot(df["Close"].diff().diff());axes[2,0].set_title("2nd Order differencing ")
-    # plot_acf(df["Close"].diff().diff().dropna(),ax=axes[2,1])
-  
-    # plt.show()#find p value 
+        end_date = today + timedelta(days=1)
 
-    from statsmodels.graphics.tsaplots import plot_acf,plot_pacf
+        print("Starting Date:", start_date)
+        print("Ending Date:", today)
 
-    # pd.plotting.autocorrelation_plot(df["Close"])
+        # Download data
+        df = await download_stock_data(
+            ticker,
+            start_date,
+            end_date
+        )
 
-    # plot_acf(df["Close"],alpha=0.05)
+        # Extract closing prices
+        close = extract_close_prices(df)
 
-    from statsmodels.tsa.stattools import acf,pacf
-    x_acf=pd.DataFrame(acf(df["Close"]))
-    print(x_acf)
-    #finding q
+        print("Total stock records:", len(close))
 
-    from statsmodels.graphics.tsaplots import plot_acf,plot_pacf
+        # ADF test
+        print("\nPerforming ADF Test")
 
-    # pd.plotting.autocorrelation_plot(df["Close"])
+        p_value = adf_test(close)
 
-    plot_pacf(df["Close"],alpha=0.05)
-    
-    from pmdarima.arima import auto_arima
-    model=auto_arima(df["Close"],start_p=1,start_q=1,max_p=2,max_q=2,m=12,start_P=0,seasonal=True,d=1,D=1,trace=True,error_action="ignore",suppress_warnings=True)
-    # print(model.summary())
-    model=auto_arima(df["Close"],seasonal=True,suppress_warnings=True)
-    # print(model.summary())
-    from statsmodels.tsa.arima.model import ARIMA
+        # =================================
+        # SARIMAX MODEL
+        # =================================
 
-    p,d,q=2,1,2
-    model=ARIMA(df["Close"],order=(p,d,q))
-    model=model.fit()
-    # print(model.summary())
+        print("\nTraining SARIMAX Model")
 
-    #predict next 2 days
-  
-    forecast=model.predict(n_periods=5)
-    print("forecast",forecast)
+        model = SARIMAX(
+            close,
+            order=(2, 1, 2),
+            seasonal_order=(1, 1, 1, 12),
+            enforce_stationarity=False,
+            enforce_invertibility=False
+        )
 
-    # plt.figure(figsize=[10,5])
-    # plt.plot(df["Close"],label="Actual")
-    # plt.plot(forecast,label="Forecast")#SARIMA
+        fitted_model = model.fit(
+            disp=False,
+            maxiter=200
+        )
 
-    import statsmodels.api as sm
-    import warnings
+        # Predict next five trading observations
+        forecast = fitted_model.get_forecast(steps=5)
 
-    p,d,q=2,1,2
+        predictions = forecast.predicted_mean
 
-    model=sm.tsa.statespace.SARIMAX(df["Close"],order=(p,d,q),seasonal_order=(p,d,q,12))
+        print("\nPredictions:")
+        print(predictions)
+
+        # =================================
+        # RETURN ORIGINAL STRING FORMAT
+        # =================================
+
+        ml_result = str(
+            predictions.round(2).values
+        )
+
+        print("ML Result:", ml_result)
+
+        return ml_result
+
+    except Exception as e:
+
+        print("ML Algorithm Error:", str(e))
+
+        return None
 
 
-    model=model.fit()
-    # print(model.summary())
-    predictions=model.predict(start=len(df["Close"]),end=len(df["Close"]))
+# =====================================
+# 6. COMPANY INFORMATION
+# =====================================
 
+def run_about(stock_symbol):
 
-    #predict next 30 days
-    print(predictions)
-    print("prediction is :",predictions)
-    ml_result = f' {predictions.values}'
-    # ml_result = f' {company_info}'
+    try:
 
-    
-    # plt.figure(figsize=[10,5])
-    # plt.plot(df["Close"],label="Actual")
-    # plt.plot(predictions,color="red",label="Predicted")
-    # plt.xlabel("Date")
+        ticker = get_ticker(stock_symbol)
 
-    # plt.ylabel("Close Price")
-    # plt.title("BARCLAY Closing Price")
+        stock_info = yf.Ticker(ticker)
 
-    # plt.legend(loc="upper left")
-    # plt.show()
-    return ml_result
+        company_info = stock_info.info
 
+        return company_info
+
+    except Exception as e:
+
+        print("Company Information Error:", str(e))
+
+        return {
+            "error": str(e)
+        }

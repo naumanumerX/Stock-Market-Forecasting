@@ -5,7 +5,7 @@ export const candleStickOptions=(stockSymbol)=>{
   return {
     chart: {
       
-      //height: '200px' , 
+     
       type: 'candlestick'
     },
     title: {

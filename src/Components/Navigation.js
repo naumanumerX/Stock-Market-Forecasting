@@ -14,9 +14,9 @@
     const handleSearch = async() => {
       setStockSymbol(stockSymbolValue);
       navigate('/historicalData')
-      // Inside your handleSearch function in the React component
+     
       try {
-        const response = await fetch('http://127.0.0.1:5000/fetchData', {
+        const response = await fetch('http://127.0.0.1:5000/sendData', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -26,7 +26,7 @@
     
         if (response.ok) {
           const result = await response.json();
-          // Handle the result from the server, maybe update state or perform other actions.
+          
           console.log(result);
         } else {
           console.error('Failed to fetch data from the server');
